@@ -1,0 +1,526 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SYS_NEXUS // Deep Hardware Intelligence</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet">
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <style>
+        :root {
+            --neon-blue: #00f0ff;
+            --neon-pink: #ff003c;
+            --neon-green: #39ff14;
+            --neon-purple: #bc13fe;
+            --bg-deep: #020205;
+        }
+
+        body {
+            background-color: var(--bg-deep);
+            color: #e0e0e0;
+            font-family: 'JetBrains Mono', monospace;
+            overflow-x: hidden;
+            background-image: 
+                radial-gradient(circle at 50% 50%, rgba(0, 240, 255, 0.03) 0%, transparent 70%),
+                linear-gradient(rgba(0, 240, 255, 0.01) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(0, 240, 255, 0.01) 1px, transparent 1px);
+            background-size: 100% 100%, 50px 50px, 50px 50px;
+        }
+
+        .orbitron { font-family: 'Orbitron', sans-serif; }
+
+        /* Cyber UI Elements */
+        .panel-v3 {
+            background: rgba(10, 12, 18, 0.9);
+            border: 1px solid rgba(0, 240, 255, 0.2);
+            position: relative;
+            clip-path: polygon(20px 0, 100% 0, 100% calc(100% - 20px), calc(100% - 20px) 100%, 0 100%, 0 20px);
+            box-shadow: inset 0 0 20px rgba(0, 240, 255, 0.05);
+        }
+
+        .panel-header {
+            background: linear-gradient(90deg, rgba(0, 240, 255, 0.15), transparent);
+            border-left: 4px solid var(--neon-blue);
+            padding: 8px 15px;
+            font-size: 0.75rem;
+            letter-spacing: 2px;
+            text-transform: uppercase;
+            font-weight: bold;
+        }
+
+        .glitch-btn {
+            background: transparent;
+            border: 1px solid var(--neon-blue);
+            color: var(--neon-blue);
+            padding: 15px 40px;
+            text-transform: uppercase;
+            font-weight: 900;
+            letter-spacing: 4px;
+            position: relative;
+            overflow: hidden;
+            transition: 0.3s;
+            cursor: pointer;
+        }
+
+        .glitch-btn:hover {
+            background: var(--neon-blue);
+            color: black;
+            box-shadow: 0 0 30px var(--neon-blue);
+        }
+
+        /* Scan Animations */
+        .scanning-bar {
+            position: absolute;
+            top: 0; left: 0; width: 100%; height: 4px;
+            background: var(--neon-blue);
+            box-shadow: 0 0 15px var(--neon-blue);
+            animation: scanMove 3s linear infinite;
+            z-index: 10;
+        }
+
+        @keyframes scanMove {
+            0% { top: 0; }
+            50% { top: 100%; }
+            100% { top: 0; }
+        }
+
+        /* Soul Canvas Custom */
+        #soul-canvas {
+            width: 100%;
+            height: 100%;
+            background: #050508;
+            image-rendering: pixelated;
+        }
+
+        .stat-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+            gap: 15px;
+        }
+
+        .stat-card {
+            background: rgba(255,255,255,0.03);
+            border: 1px solid rgba(255,255,255,0.05);
+            padding: 12px;
+            text-align: center;
+        }
+
+        .stat-value {
+            font-size: 1.25rem;
+            font-weight: bold;
+            color: var(--neon-blue);
+            display: block;
+        }
+
+        .stat-label {
+            font-size: 0.6rem;
+            color: #666;
+            text-transform: uppercase;
+        }
+
+        .fps-badge {
+            background: rgba(0, 240, 255, 0.1);
+            border-left: 2px solid var(--neon-blue);
+            padding: 4px 10px;
+            margin-bottom: 8px;
+        }
+
+        .hidden-node { display: none !important; }
+
+        /* Loader */
+        .loader-ring {
+            width: 100px;
+            height: 100px;
+            border: 2px solid rgba(0, 240, 255, 0.1);
+            border-top: 2px solid var(--neon-blue);
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+        }
+        @keyframes spin { 100% { transform: rotate(360deg); } }
+
+    </style>
+</head>
+<body class="p-4 md:p-8 min-h-screen flex flex-col">
+
+    <!-- TOP HUD -->
+    <div class="flex justify-between items-start mb-10">
+        <div>
+            <h1 class="orbitron text-3xl font-black text-white tracking-tighter italic">SYS_NEXUS <span class="text-xs font-normal text-cyan-500 opacity-50">v3.0 ELITE</span></h1>
+            <p class="text-[10px] text-cyan-400 opacity-70 tracking-[0.3em]">HARDWARE_SOUL_SYNTHESIZER</p>
+        </div>
+        <div class="text-right font-mono text-[10px]">
+            <div id="clock">00:00:00</div>
+            <div class="text-green-500">ENCRYPTION: AES-256</div>
+            <div class="text-cyan-500" id="live-net">LATENCY: --ms</div>
+        </div>
+    </div>
+
+    <!-- MAIN INTERFACE -->
+    <main class="flex-grow flex flex-col items-center justify-center max-w-6xl mx-auto w-full">
+        
+        <!-- INITIAL STATE -->
+        <section id="init-view" class="text-center space-y-8 py-10">
+            <div class="relative inline-block">
+                <i data-lucide="cpu" class="w-32 h-32 text-cyan-400 animate-pulse"></i>
+                <div class="absolute inset-0 bg-cyan-400/20 blur-3xl rounded-full"></div>
+            </div>
+            <h2 class="orbitron text-4xl md:text-6xl font-bold uppercase">Sistemin <span class="text-cyan-400">Ruhunu</span> <br>Görmeye Hazır Mısın?</h2>
+            <p class="max-w-xl mx-auto text-gray-500 text-sm">Bulut tabanlı hata veren sistemleri unutun. Bu analiz tamamen yerel motorlarla, donanım mimarinizi piksellerine kadar işleyerek çalışır.</p>
+            <button onclick="startDeepAnalysis()" class="glitch-btn">ANALİZİ BAŞLAT</button>
+        </section>
+
+        <!-- SCANNING STATE -->
+        <section id="scan-view" class="hidden-node w-full space-y-6">
+            <div class="panel-v3 p-8 relative overflow-hidden">
+                <div class="scanning-bar"></div>
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-10">
+                    <div class="space-y-4">
+                        <div class="panel-header">Sistem İzleme Birimi</div>
+                        <div id="terminal" class="h-64 overflow-y-auto text-[11px] space-y-1 text-cyan-300 font-mono">
+                            <!-- Logs -->
+                        </div>
+                    </div>
+                    <div class="flex flex-col items-center justify-center space-y-4">
+                        <div class="loader-ring"></div>
+                        <p class="orbitron text-xs animate-pulse tracking-widest text-cyan-400">DONANIM KATMANLARI SORGULANIYOR...</p>
+                        <div class="w-full bg-white/5 h-1 rounded-full overflow-hidden">
+                            <div id="progress-bar" class="h-full bg-cyan-400 w-0 transition-all duration-300"></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- RESULTS STATE -->
+        <section id="result-view" class="hidden-node w-full grid grid-cols-1 lg:grid-cols-12 gap-6">
+            
+            <!-- LEFT: SOUL IMAGE (Koleksiyon Kartı) -->
+            <div class="lg:col-span-5">
+                <div class="panel-v3 p-4 bg-gradient-to-b from-gray-900 to-black">
+                    <div class="relative aspect-[4/5] rounded overflow-hidden border border-white/10 group">
+                        <canvas id="soul-canvas"></canvas>
+                        <div class="absolute top-0 left-0 w-full h-full bg-gradient-to-t from-black via-transparent to-transparent"></div>
+                        
+                        <!-- Card Stats Overlay -->
+                        <div class="absolute bottom-6 left-6 right-6 flex justify-between items-end">
+                            <div>
+                                <p id="card-rank" class="text-[10px] text-cyan-400 font-bold uppercase tracking-widest">RANK: S-CLASS</p>
+                                <h3 id="card-name" class="orbitron text-2xl font-black text-white italic">NEON_VOID</h3>
+                            </div>
+                            <div class="text-right">
+                                <span class="text-xs text-gray-500">LEVEL</span>
+                                <div id="card-level" class="text-3xl font-black text-cyan-400">99</div>
+                            </div>
+                        </div>
+                    </div>
+                    <button id="download-btn" class="w-full mt-4 py-3 text-[10px] border border-white/10 text-gray-400 hover:text-white hover:border-cyan-400 transition uppercase tracking-widest">Karakter Kartını Kaydet</button>
+                </div>
+            </div>
+
+            <!-- RIGHT: DEEP ANALYSIS -->
+            <div class="lg:col-span-7 space-y-6">
+                <!-- Hardware Table -->
+                <div class="panel-v3">
+                    <div class="panel-header">Tespit Edilen Donanım Profili</div>
+                    <div class="p-6 grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <div class="stat-card">
+                            <span class="stat-label">Ekran Kartı (GPU)</span>
+                            <span id="det-gpu" class="stat-value text-sm md:text-base">--</span>
+                        </div>
+                        <div class="stat-card">
+                            <span class="stat-label">İşlemci Mimarisi</span>
+                            <span id="det-cpu" class="stat-value text-sm">--</span>
+                        </div>
+                        <div class="stat-card">
+                            <span class="stat-label">Bellek (RAM)</span>
+                            <span id="det-ram" class="stat-value">--</span>
+                        </div>
+                        <div class="stat-card">
+                            <span class="stat-label">Cihaz Modeli</span>
+                            <span id="det-model" class="stat-value">--</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Gaming Performance -->
+                <div class="panel-v3">
+                    <div class="panel-header">Oyun Performans Analizi & FPS Tahmini</div>
+                    <div class="p-6">
+                        <div id="fps-list" class="space-y-4">
+                            <!-- Injected -->
+                        </div>
+                        <div class="mt-6 pt-6 border-t border-white/5">
+                            <p class="text-[10px] text-gray-500 mb-3 uppercase font-bold">Donanıma Göre Önerilen Oyunlar</p>
+                            <div id="game-recs" class="flex flex-wrap gap-2">
+                                <!-- Tags -->
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <button onclick="location.reload()" class="w-full py-4 border border-cyan-400/30 text-cyan-400 orbitron text-xs hover:bg-cyan-400 hover:text-black transition">YENİDEN ANALİZ ET</button>
+            </div>
+
+        </section>
+
+    </main>
+
+    <footer class="mt-10 py-6 border-t border-white/5 flex justify-between items-center text-[10px] text-gray-600">
+        <div>SYS_NEXUS DEEP ANALYTICS // NO CLOUD // NO ERRORS</div>
+        <div>STABLE_V3_BUILD_2024</div>
+    </footer>
+
+    <script>
+        // --- 1. SİSTEM VERİLERİ ---
+        const sys = {
+            gpu: "Dahili Grafik",
+            vendor: "Standard",
+            cores: navigator.hardwareConcurrency || 4,
+            ram: navigator.deviceMemory || 4,
+            width: window.screen.width,
+            height: window.screen.height,
+            os: "Unknown",
+            mobile: false,
+            score: 0,
+            rank: "C",
+            brand: "Neutral" // nvidia, amd, intel, apple, adreno
+        };
+
+        const logs = [
+            "Kernel protokolleri başlatılıyor...",
+            "WebGL 2.0 katmanına sızılıyor...",
+            "Donanım imzası sorgulanıyor (Fingerprinting)...",
+            "GPU render motoru deşifre ediliyor...",
+            "RAM ve L3 Cache limitleri analiz ediliyor...",
+            "Ekran tazeleme hızı ve bit derinliği kontrol ediliyor...",
+            "Sistem gücü RPG skalasına göre hesaplanıyor...",
+            "Yerel görsel sentez motoru karakteri oluşturuyor..."
+        ];
+
+        // --- 2. DONANIM TESPİTİ ---
+        function getDeepHardware() {
+            const ua = navigator.userAgent;
+            sys.mobile = /Android|iPhone|iPad|iPod/i.test(ua);
+            
+            // OS Tespiti
+            if(ua.includes("Windows")) sys.os = "Windows OS";
+            else if(ua.includes("Mac OS")) sys.os = "macOS";
+            else if(ua.includes("Android")) sys.os = "Android";
+            else if(ua.includes("iOS")) sys.os = "iOS";
+            else sys.os = "Linux / Unk";
+
+            // GPU Tespiti (Critical)
+            const canvas = document.createElement('canvas');
+            const gl = canvas.getContext('webgl') || canvas.getContext('experimental-webgl');
+            if(gl) {
+                const dbg = gl.getExtension('WEBGL_debug_renderer_info');
+                if(dbg) {
+                    sys.gpu = gl.getParameter(dbg.UNMASKED_RENDERER_WEBGL);
+                    sys.vendor = gl.getParameter(dbg.UNMASKED_VENDOR_WEBGL);
+                }
+            }
+
+            // Marka Tespiti
+            const gpuLow = sys.gpu.toLowerCase();
+            if(gpuLow.includes("nvidia") || gpuLow.includes("geforce")) sys.brand = "nvidia";
+            else if(gpuLow.includes("amd") || gpuLow.includes("radeon")) sys.brand = "amd";
+            else if(gpuLow.includes("intel")) sys.brand = "intel";
+            else if(gpuLow.includes("apple")) sys.brand = "apple";
+            else if(gpuLow.includes("adreno") || gpuLow.includes("mali")) sys.brand = "mobile";
+
+            // Puanlama
+            sys.score = (sys.cores * 200) + (sys.ram * 150);
+            if(sys.brand === "nvidia" || sys.brand === "apple") sys.score += 1500;
+            if(gpuLow.includes("rtx") || gpuLow.includes("m1") || gpuLow.includes("m2") || gpuLow.includes("m3")) sys.score += 2500;
+
+            if(sys.score > 6000) sys.rank = "S-ULTRA";
+            else if(sys.score > 4000) sys.rank = "A-ELITE";
+            else if(sys.score > 2500) sys.rank = "B-CORE";
+            else sys.rank = "C-SCAVENGER";
+        }
+
+        // --- 3. YEREL GÖRSEL MOTORU (NO CLOUD) ---
+        // Bu fonksiyon, tamamen yerel canvas çizimi yaparak 70+ kombinasyonda karakter oluşturur
+        function synthesizeSoul() {
+            const c = document.getElementById('soul-canvas');
+            const ctx = c.getContext('2d');
+            c.width = 400;
+            c.height = 500;
+
+            // Arka Plan Karartma
+            ctx.fillStyle = "#050508";
+            ctx.fillRect(0,0,400,500);
+
+            // Markaya Göre Renk Paleti
+            const colors = {
+                nvidia: ["#39ff14", "#051a02"],
+                amd: ["#ff003c", "#1a0205"],
+                intel: ["#00f0ff", "#020a1a"],
+                apple: ["#ffffff", "#111111"],
+                mobile: ["#bc13fe", "#11021a"],
+                neutral: ["#00f0ff", "#020a1a"]
+            };
+            const theme = colors[sys.brand] || colors.neutral;
+
+            // Arka Plan Işığı
+            const grad = ctx.createRadialGradient(200, 200, 50, 200, 200, 250);
+            grad.addColorStop(0, theme[1]);
+            grad.addColorStop(1, "#000");
+            ctx.fillStyle = grad;
+            ctx.fillRect(0,0,400,500);
+
+            // Rastgele Siber Geometrik Parçalar (Donanım Gücüne Göre Sayısı Değişir)
+            const partCount = 15 + (sys.score / 200);
+            ctx.strokeStyle = theme[0];
+            ctx.lineWidth = 1;
+
+            for(let i=0; i<partCount; i++) {
+                ctx.beginPath();
+                ctx.globalAlpha = Math.random() * 0.5;
+                const x = Math.random() * 400;
+                const y = Math.random() * 500;
+                const size = Math.random() * 100;
+                
+                if(i % 3 === 0) ctx.rect(x, y, size, size);
+                else if(i % 3 === 1) ctx.arc(x, y, size/2, 0, Math.PI*2);
+                else {
+                    ctx.moveTo(x, y);
+                    ctx.lineTo(x + size, y + size/2);
+                    ctx.lineTo(x - size, y + size);
+                }
+                ctx.stroke();
+            }
+
+            // ANA KARAKTER SİÜLETİ (Prototip)
+            ctx.globalAlpha = 1;
+            ctx.shadowBlur = 20;
+            ctx.shadowColor = theme[0];
+            
+            // Kafa/Gövde
+            ctx.fillStyle = "#111";
+            ctx.beginPath();
+            ctx.moveTo(200, 100);
+            ctx.lineTo(260, 160);
+            ctx.lineTo(240, 350);
+            ctx.lineTo(160, 350);
+            ctx.lineTo(140, 160);
+            ctx.closePath();
+            ctx.fill();
+            ctx.strokeStyle = theme[0];
+            ctx.stroke();
+
+            // Gözler (Güce göre parlaklık)
+            ctx.fillStyle = theme[0];
+            ctx.fillRect(175, 170, 15, 4);
+            ctx.fillRect(210, 170, 15, 4);
+
+            // Scanline Efekti
+            ctx.globalAlpha = 0.1;
+            ctx.fillStyle = "#fff";
+            for(let i=0; i<500; i+=4) {
+                ctx.fillRect(0, i, 400, 1);
+            }
+
+            // Metin Bilgisi
+            ctx.globalAlpha = 1;
+            document.getElementById('card-name').innerText = sys.gpu.split(' ')[0] + "_" + sys.rank.split('-')[0];
+            document.getElementById('card-rank').innerText = "RANK: " + sys.rank;
+            document.getElementById('card-level').innerText = Math.floor(sys.score / 100);
+        }
+
+        // --- 4. ANALİZ AKIŞI ---
+        async function startDeepAnalysis() {
+            document.getElementById('init-view').classList.add('hidden-node');
+            document.getElementById('scan-view').classList.remove('hidden-node');
+            
+            const term = document.getElementById('terminal');
+            const prog = document.getElementById('progress-bar');
+            
+            getDeepHardware();
+
+            for(let i=0; i<logs.length; i++) {
+                const line = document.createElement('div');
+                line.innerHTML = `<span class="opacity-30">[${new Date().toLocaleTimeString()}]</span> ${logs[i]}`;
+                term.appendChild(line);
+                term.scrollTop = term.scrollHeight;
+                
+                prog.style.width = ((i+1) / logs.length * 100) + "%";
+                await new Promise(r => setTimeout(r, 600));
+            }
+
+            showResults();
+        }
+
+        function showResults() {
+            document.getElementById('scan-view').classList.add('hidden-node');
+            document.getElementById('result-view').classList.remove('hidden-node');
+            
+            // Populate Hardware
+            document.getElementById('det-gpu').innerText = sys.gpu;
+            document.getElementById('det-cpu').innerText = `${sys.cores} Core / ${sys.brand.toUpperCase()}`;
+            document.getElementById('det-ram').innerText = sys.ram + " GB (Erişilebilir)";
+            document.getElementById('det-model').innerText = sys.os + " (" + sys.width + "x" + sys.height + ")";
+
+            // FPS Logic
+            const fpsList = document.getElementById('fps-list');
+            const gameRecs = document.getElementById('game-recs');
+            
+            let games = [];
+            let recs = [];
+
+            if(sys.mobile) {
+                games = [
+                    {n: "PUBG Mobile", f: sys.score > 3000 ? "90 FPS" : "45-60 FPS"},
+                    {n: "Genshin Impact", f: sys.score > 4000 ? "60 FPS (Ultra)" : "30 FPS (Low)"},
+                    {n: "Wild Rift", f: sys.score > 2500 ? "120 FPS" : "60 FPS"}
+                ];
+                recs = ["Call of Duty: Warzone", "Asphalt 9", "Minecraft PE"];
+            } else {
+                games = [
+                    {n: "Cyberpunk 2077", f: sys.score > 7000 ? "100+ FPS (RTX)" : (sys.score > 4000 ? "60 FPS (High)" : "25-30 FPS (Low)")},
+                    {n: "Valorant / CS2", f: sys.score > 4000 ? "300+ FPS" : "120-144 FPS"},
+                    {n: "Elden Ring", f: sys.score > 5000 ? "60 FPS (Locked)" : "30-45 FPS"}
+                ];
+                recs = sys.score > 5000 ? ["Alan Wake 2", "Portal RTX", "Starfield"] : ["Hades II", "Dead Cells", "League of Legends"];
+            }
+
+            fpsList.innerHTML = games.map(g => `
+                <div class="fps-badge flex justify-between">
+                    <span class="text-xs text-gray-400 uppercase">${g.n}</span>
+                    <span class="text-cyan-400 font-bold">${g.f}</span>
+                </div>
+            `).join('');
+
+            gameRecs.innerHTML = recs.map(r => `
+                <span class="px-2 py-1 bg-white/5 border border-white/10 text-[9px] text-gray-500 uppercase">${r}</span>
+            `).join('');
+
+            synthesizeSoul();
+            lucide.createIcons();
+        }
+
+        // --- 5. EKSTRALAR ---
+        setInterval(() => {
+            document.getElementById('clock').innerText = new Date().toLocaleTimeString();
+        }, 1000);
+
+        // Sahte Ping (Dinamik görünmesi için)
+        setInterval(() => {
+            const p = Math.floor(Math.random() * 20) + 15;
+            document.getElementById('live-net').innerText = `LATENCY: ${p}ms`;
+        }, 3000);
+
+        // Kartı Kaydetme (Canvas to Image)
+        document.getElementById('download-btn').onclick = () => {
+            const link = document.createElement('a');
+            link.download = 'nexus_soul_card.png';
+            link.href = document.getElementById('soul-canvas').toDataURL();
+            link.click();
+        };
+
+    </script>
+</body>
+</html>
+
+
